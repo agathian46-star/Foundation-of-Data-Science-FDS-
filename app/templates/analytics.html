@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Foundation of Data Science Analytics</h2>
+<p>This dashboard summarizes attendance trends for students and courses.</p>
+<form method="get" class="filter-form">
+  <label>Start date: <input type="date" name="start_date" value="{{ start_date or '' }}"></label>
+  <label>End date: <input type="date" name="end_date" value="{{ end_date or '' }}"></label>
+  <button type="submit">Filter</button>
+  <a class="button" href="/analytics">Reset</a>
+  <a class="button" href="/analytics/export?format=csv{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Download CSV</a>
+  <a class="button" href="/analytics/export?format=xlsx{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}">Download XLSX</a>
+</form>
+{% if top_course %}
+<div class="top-course-card">
+  <h3>Top Course of the Month</h3>
+  <p><span class="top-course-badge">TOP</span> <strong>{{ top_course.name }} ({{ top_course.code }})</strong></p>
+  <p>Attendance rate: <strong>{{ top_course.percent }}%</strong></p>
+  <p>Present: {{ top_course.present }}, Absent: {{ top_course.absent }}</p>
+</div>
+{% endif %}
+<div class="chart-row">
+  <div class="chart-card">
+    <h3>Student attendance rate</h3>
+    <canvas id="studentChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>Course attendance rate</h3>
+    <canvas id="courseChart"></canvas>
+  </div>
+</div>
+<div class="chart-row">
+  <div class="chart-card">
+    <h3>Present vs Absent</h3>
+    <canvas id="pieChart"></canvas>
+  </div>
+</div>
+<div class="chart-row">
+  <div class="chart-card">
+    <h3>Date-range summary</h3>
+    <canvas id="dateSummaryChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <h3>Top-performing course</h3>
+    {% if top_course %}
+    <p><strong>{{ top_course.name }} ({{ top_course.code }})</strong></p>
+    <p>Attendance rate: {{ top_course.percent }}%</p>
+    <p>Present: {{ top_course.present }}</p>
+    <p>Absent: {{ top_course.absent }}</p>
+    {% else %}
+    <p>No course data available.</p>
+    {% endif %}
+  </div>
+</div>
+<div class="chart-row">
+  <div class="chart-card">
+    <h3>Course average attendance</h3>
+    <ul class="course-average-list">
+      {% for row in course_stats %}
+      <li{% if top_course and row.code == top_course.code %} class="top-course-row"{% endif %}>
+        <strong>{{ row.code }}</strong> — {{ row.percent }}%
+        {% if top_course and row.code == top_course.code %}<span class="top-course-badge">Top</span>{% endif %}
+      </li>
+      {% else %}
+      <li>No course attendance data yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+<h3>Student attendance</h3>
+<table>
+  <tr><th>Name</th><th>Roll</th><th>Present</th><th>Total</th><th>% Present</th></tr>
+  {% for row in student_stats %}
+  <tr>
+    <td>{{ row.name }}</td>
+    <td>{{ row.roll }}</td>
+    <td>{{ row.present }}</td>
+    <td>{{ row.total }}</td>
+    <td>{{ row.percent }}%</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No student attendance data yet.</td></tr>
+  {% endfor %}
+</table>
+<h3>Course attendance</h3>
+<table>
+  <tr><th>Course</th><th>Code</th><th>Present</th><th>Total</th><th>% Present</th></tr>
+  {% for row in course_stats %}
+  <tr>
+    <td>{{ row.name }}</td>
+    <td>{{ row.code }}</td>
+    <td>{{ row.present }}</td>
+    <td>{{ row.total }}</td>
+    <td>{{ row.percent }}%</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No course attendance data yet.</td></tr>
+  {% endfor %}
+</table>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const studentLabels = {{ student_stats | map(attribute='name') | list | tojson }};
+const studentPercents = {{ student_stats | map(attribute='percent') | list | tojson }};
+const courseLabels = {{ course_stats | map(attribute='code') | list | tojson }};
+const coursePercents = {{ course_stats | map(attribute='percent') | list | tojson }};
+
+const studentCtx = document.getElementById('studentChart').getContext('2d');
+new Chart(studentCtx, {
+  type: 'bar',
+  data: {
+    labels: studentLabels,
+    datasets: [{
+      label: '% Present',
+      data: studentPercents,
+      backgroundColor: 'rgba(54, 162, 235, 0.6)',
+      borderColor: 'rgba(54, 162, 235, 1)',
+      borderWidth: 1
+    }]
+  },
+  options: {
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        ticks: {
+          callback: value => value + '%'
+        }
+      }
+    },
+    responsive: true,
+    maintainAspectRatio: false
+  }
+});
+
+const courseCtx = document.getElementById('courseChart').getContext('2d');
+new Chart(courseCtx, {
+  type: 'bar',
+  data: {
+    labels: courseLabels,
+    datasets: [{
+      label: '% Present',
+      data: coursePercents,
+      backgroundColor: 'rgba(75, 192, 192, 0.6)',
+      borderColor: 'rgba(75, 192, 192, 1)',
+      borderWidth: 1
+    }]
+  },
+  options: {
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        ticks: {
+          callback: value => value + '%'
+        }
+      }
+    },
+    responsive: true,
+    maintainAspectRatio: false
+  }
+});
+
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+  type: 'pie',
+  data: {
+    labels: ['Present', 'Absent'],
+    datasets: [{
+      data: [{{ total_present }}, {{ total_absent }}],
+      backgroundColor: ['rgba(54, 162, 235, 0.7)', 'rgba(255, 99, 132, 0.7)'],
+      borderColor: ['rgba(54, 162, 235, 1)', 'rgba(255, 99, 132, 1)'],
+      borderWidth: 1
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false
+  }
+});
+
+const dateSummaryCtx = document.getElementById('dateSummaryChart').getContext('2d');
+new Chart(dateSummaryCtx, {
+  type: 'line',
+  data: {
+    labels: {{ date_labels | tojson }},
+    datasets: [{
+      label: '% Present by date',
+      data: {{ date_percent | tojson }},
+      fill: true,
+      backgroundColor: 'rgba(54, 162, 235, 0.2)',
+      borderColor: 'rgba(54, 162, 235, 1)',
+      tension: 0.3
+    }]
+  },
+  options: {
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        ticks: {
+          callback: value => value + '%'
+        }
+      }
+    },
+    responsive: true,
+    maintainAspectRatio: false
+  }
+});
+</script>
+{% endblock %}

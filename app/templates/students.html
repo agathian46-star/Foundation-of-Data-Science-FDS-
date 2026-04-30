@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Students</h2>
+<form method="post">
+  <label>Name: <input name="name"></label>
+  <label>Roll: <input name="roll"></label>
+  <button type="submit">Add Student</button>
+</form>
+<ul>
+  {% for s in students %}
+    <li>{{ s.name }} — {{ s.roll }}</li>
+  {% else %}
+    <li>No students yet</li>
+  {% endfor %}
+</ul>
+{% endblock %}

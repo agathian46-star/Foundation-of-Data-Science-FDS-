@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Mark Attendance for {{ course.name }} ({{ course.code }})</h2>
+<form method="post">
+  <label>Date: <input type="date" name="date" value="{{ "now"|date }}"></label>
+  <table>
+    <tr><th>Student</th><th>Present</th></tr>
+    {% for s in students %}
+    <tr>
+      <td>{{ s.name }} — {{ s.roll }}</td>
+      <td><input type="checkbox" name="present_{{ s.id }}" checked></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <button type="submit">Submit Attendance</button>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Courses</h2>
+<form method="post">
+  <label>Name: <input name="name"></label>
+  <label>Code: <input name="code"></label>
+  <button type="submit">Add Course</button>
+</form>
+<ul>
+  {% for c in courses %}
+    <li>{{ c.name }} — {{ c.code }} — <a href="/attendance/{{ c.id }}">Mark Attendance</a></li>
+  {% else %}
+    <li>No courses yet</li>
+  {% endfor %}
+</ul>
+{% endblock %}
